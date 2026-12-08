@@ -1,0 +1,122 @@
+[
+  {
+    "id": "help-me",
+    "text": "Please help me.",
+    "category": "Ask for help",
+    "context": "A student asks for support.",
+    "video": "videos/help-me.mp4",
+    "duration": 6.07,
+    "sequence": [
+      "please",
+      "help",
+      "me"
+    ]
+  },
+  {
+    "id": "need-help",
+    "text": "I need help, please.",
+    "category": "Ask for help",
+    "context": "A student needs help with an exercise.",
+    "video": "videos/need-help.mp4",
+    "duration": 7.97,
+    "sequence": [
+      "me",
+      "need",
+      "help",
+      "please"
+    ]
+  },
+  {
+    "id": "again-please",
+    "text": "Again, please.",
+    "category": "Ask for help",
+    "context": "A student asks for another explanation.",
+    "video": "videos/again-please.mp4",
+    "duration": 5.3,
+    "sequence": [
+      "again",
+      "please"
+    ]
+  },
+  {
+    "id": "read-again",
+    "text": "Read again, please.",
+    "category": "Classroom instructions",
+    "context": "A teacher asks a student to read again.",
+    "video": "videos/read-again.mp4",
+    "duration": 7.37,
+    "sequence": [
+      "read",
+      "again",
+      "please"
+    ]
+  },
+  {
+    "id": "write-name",
+    "text": "Please write your name.",
+    "category": "Classroom instructions",
+    "context": "A teacher gives a short written task.",
+    "video": "videos/write-name.mp4",
+    "duration": 7.7,
+    "sequence": [
+      "please",
+      "write",
+      "your",
+      "name"
+    ]
+  },
+  {
+    "id": "read-write",
+    "text": "You read. I write.",
+    "category": "Classroom instructions",
+    "context": "Two people share the work.",
+    "video": "videos/read-write.mp4",
+    "duration": 7.87,
+    "sequence": [
+      "you",
+      "read",
+      "me",
+      "write"
+    ]
+  },
+  {
+    "id": "understand",
+    "text": "I understand.",
+    "category": "Respond",
+    "context": "A student responds after an explanation.",
+    "video": "videos/understand.mp4",
+    "duration": 3.8,
+    "sequence": [
+      "me",
+      "understand"
+    ]
+  },
+  {
+    "id": "hello-friend",
+    "text": "Hello, my friend!",
+    "category": "Everyday messages",
+    "context": "Greet a friend before class.",
+    "video": "videos/hello-friend.mp4",
+    "duration": 6.03,
+    "sequence": [
+      "hello",
+      "my",
+      "friend"
+    ]
+  },
+  {
+    "id": "need-water",
+    "text": "I need water, please. Thank you.",
+    "category": "Everyday messages",
+    "context": "Ask for water during a break.",
+    "video": "videos/need-water.mp4",
+    "duration": 9.83,
+    "sequence": [
+      "me",
+      "need",
+      "water",
+      "please",
+      "thank you"
+    ]
+  }
+]
