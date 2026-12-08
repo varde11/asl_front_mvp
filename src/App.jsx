@@ -1,6 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import phrases from './data/phrases.json';
+import phraseCatalog from './data/phrases.json';
 const WebcamPanel = lazy(() => import('./recognition/WebcamPanel.jsx'));
+
+// Keep the full catalogue and its videos; hide reading activities in this demo.
+const phrases = phraseCatalog.filter((phrase) => !phrase.sequence.includes('read'));
 
 const categories = [...new Set(phrases.map((phrase) => phrase.category))];
 const assetUrl = (path) => `${import.meta.env.BASE_URL}${path}`;

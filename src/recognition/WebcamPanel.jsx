@@ -3,6 +3,7 @@ import { SIGNS, MIN_EXAMPLES, MAX_EXAMPLES, CAPTURE_MS, COUNTDOWN_MS, STORAGE_KE
 import { prepareClip } from './features.js';
 import { buildModel, checkExample, emptyBank, parseBank, recognize, serializeBank } from './recognizer.js';
 import { cameraError, createTracker } from './tracker.js';
+import { useSpeechOutput } from './useSpeechOutput.js';
 import './WebcamPanel.scss';
 
 function loadSaved() {
@@ -17,6 +18,7 @@ function loadSaved() {
 const connections = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12], [9, 13, 14, 15, 16], [13, 17, 18, 19, 20], [0, 17]];
 
 export default function WebcamPanel() {
+  const speech = useSpeechOutput();
   const [initial] = useState(loadSaved);
   const [bank, setBank] = useState(initial.bank);
   const [warning, setWarning] = useState(initial.warning);
@@ -38,6 +40,7 @@ export default function WebcamPanel() {
   const busy = Boolean(capture);
 
   function release() {
+    speech.stop();
     const r = runtime.current;
     r.generation++;
     cancelAnimationFrame(r.frameId);
@@ -91,6 +94,7 @@ export default function WebcamPanel() {
       if (prediction.accepted) {
         const word = SIGNS.find((s) => s.id === prediction.id);
         setResult({ kind: 'match', word: word.label, message: 'Matched to your saved examples.' });
+        speech.speakMatch(word.label);
       } else {
         setResult({ kind: 'unknown', message: prediction.reason === 'ambiguous'
           ? 'The movement is too similar to more than one word. Try one clear sign.'
@@ -175,12 +179,15 @@ export default function WebcamPanel() {
 
   function startCapture() {
     if (camera !== 'ready' || runtime.current.capture || (mode === 'recognize' && !model)) return;
+    speech.stop();
     exampleRef.current?.pause();
     runtime.current.capture = { mode, id: selectedId, started: performance.now(), frames: [] };
     setCapture({ stage: 'countdown', remaining: 2 }); setResult(null); setError('');
   }
 
   function cancelCapture() { runtime.current.capture = null; setCapture(null); }
+
+  function clearResult() { speech.stop(); setResult(null); }
 
   function exportExamples() {
     const url = URL.createObjectURL(new Blob([serializeBank(bank)], { type: 'application/json' }));
@@ -192,6 +199,7 @@ export default function WebcamPanel() {
   async function importExamples(event) {
     const file = event.target.files?.[0]; event.target.value = '';
     if (!file) return;
+    speech.stop();
     try {
       if (file.size > 1500000) throw new Error('Calibration file is too large.');
       const next = parseBank(await file.text());
@@ -226,22 +234,33 @@ export default function WebcamPanel() {
                 </button></>}
           </div>
           {error && <p className="recognition-error" role="alert">{error}</p>}
+          {mode === 'recognize' && <div className="speech-setting">
+            <label><input type="checkbox" checked={speech.automatic} disabled={!speech.available} onChange={(event) => speech.changeAutomatic(event.target.checked)} />Speak matches</label>
+            <span>{speech.available ? 'English audio · one playback per match' : 'Audio unavailable in this browser'}</span>
+          </div>}
           <div className={`recognition-result recognition-result--${result?.kind ?? 'idle'}`} role="status" aria-live="polite">
             <span className="recognition-result__label">{result?.kind === 'match' ? 'Possible match' : result?.kind === 'saved' ? 'Calibration' : result?.kind === 'unknown' ? 'Sign not recognized' : 'Result'}</span>
             {result?.word && <strong>{result.word}</strong>}
             <p>{result?.message ?? (mode === 'setup' ? 'Save five examples of each sign to get started.' : 'Record a new sign to see the word here.')}</p>
+            {result?.kind === 'match' && <div className="speech-result">
+              <button type="button" className="secondary-button" disabled={!speech.available}
+                onClick={() => ['pending', 'speaking'].includes(speech.state.status) ? speech.stop() : speech.play(result.word)}>
+                {['pending', 'speaking'].includes(speech.state.status) ? 'Stop audio' : 'Play audio'}
+              </button>
+              {speech.state.message && <span className={speech.state.status === 'error' ? 'speech-result__error' : ''}>{speech.state.message}</span>}
+            </div>}
           </div>
         </section>
         <aside className="calibration-panel" aria-label="Calibration and examples">
           <div className="recognition-switch" aria-label="Recognition mode">
-            <button type="button" aria-pressed={mode === 'setup'} disabled={busy} onClick={() => { setMode('setup'); setResult(null); }}>1. Calibrate</button>
-            <button type="button" aria-pressed={mode === 'recognize'} disabled={busy || !model} onClick={() => { setMode('recognize'); setResult(null); }}>2. Try a sign</button>
+            <button type="button" aria-pressed={mode === 'setup'} disabled={busy} onClick={() => { setMode('setup'); clearResult(); }}>1. Calibrate</button>
+            <button type="button" aria-pressed={mode === 'recognize'} disabled={busy || !model} onClick={() => { setMode('recognize'); clearResult(); }}>2. Try a sign</button>
           </div>
           {mode === 'setup' ? <>
             <h2>Teach it your movements</h2>
             <p className="calibration-help">Watch the example, then record five separate repetitions. Use the same hand and a natural pace.</p>
             <div className="sign-choices">
-              {SIGNS.map((sign) => <button key={sign.id} type="button" disabled={busy} aria-pressed={selectedId === sign.id} onClick={() => { setSelectedId(sign.id); setResult(null); }}>
+              {SIGNS.map((sign) => <button key={sign.id} type="button" disabled={busy} aria-pressed={selectedId === sign.id} onClick={() => { setSelectedId(sign.id); clearResult(); }}>
                 <span>{sign.label}</span><span>{bank[sign.id].length >= MIN_EXAMPLES ? `${bank[sign.id].length} saved ✓` : `${bank[sign.id].length}/${MIN_EXAMPLES}`}</span>
               </button>)}
             </div>
@@ -262,7 +281,7 @@ export default function WebcamPanel() {
             <p>Movement coordinates are saved in this browser. Camera video is neither saved nor uploaded.</p>
             <div className="file-actions"><button className="secondary-button" type="button" disabled={busy || !total} onClick={exportExamples}>Export</button><button className="secondary-button" type="button" disabled={busy} onClick={() => importRef.current?.click()}>Import</button></div>
             <input ref={importRef} className="visually-hidden" tabIndex={-1} aria-label="Import calibration JSON" type="file" accept=".json,application/json" onChange={importExamples} />
-            {confirmClear ? <div className="clear-confirm"><p>Remove all {total} saved examples from this browser?</p><button className="text-button" type="button" disabled={busy} onClick={() => { saveBank(emptyBank()); setMode('setup'); setSelectedId('hello'); setResult(null); setConfirmClear(false); }}>Yes, clear examples</button><button className="text-button" type="button" onClick={() => setConfirmClear(false)}>Keep them</button></div>
+            {confirmClear ? <div className="clear-confirm"><p>Remove all {total} saved examples from this browser?</p><button className="text-button" type="button" disabled={busy} onClick={() => { saveBank(emptyBank()); setMode('setup'); setSelectedId('hello'); clearResult(); setConfirmClear(false); }}>Yes, clear examples</button><button className="text-button" type="button" onClick={() => setConfirmClear(false)}>Keep them</button></div>
               : <button className="text-button" type="button" disabled={busy || !total} onClick={() => setConfirmClear(true)}>Clear calibration</button>}
           </details>
           {warning && <p className="recognition-warning" role="status">{warning}</p>}
