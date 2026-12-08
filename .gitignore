@@ -1,3 +1,12 @@
 node_modules/
 dist/
 .DS_Store
+
+public/vision/
+
+.venv/
+backend/.env
+backend/data/
+__pycache__/
+.pytest_cache/
+*.pyc

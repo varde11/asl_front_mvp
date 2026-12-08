@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import phraseCatalog from './data/phrases.json';
+import { AccountProvider, useAccount } from './account/AccountProvider.jsx';
+import { AccountBar, AccountGate } from './account/AccountUI.jsx';
 const WebcamPanel = lazy(() => import('./recognition/WebcamPanel.jsx'));
 
 // Keep the full catalogue and its videos; hide reading activities in this demo.
@@ -17,6 +19,11 @@ function PlayIcon() {
 }
 
 export default function App() {
+  return <AccountProvider><AccountGate><Classroom /></AccountGate></AccountProvider>;
+}
+
+function Classroom() {
+  const { account } = useAccount();
   const [page, setPage] = useState('watch');
   const [selectedId, setSelectedId] = useState(phrases[0].id);
   const [speed, setSpeed] = useState(1);
@@ -62,6 +69,7 @@ export default function App() {
 
   return (
     <main className="classroom">
+      <AccountBar />
       <header className="classroom__header">
         <h1>{page === 'watch' ? 'Choose a short message' : 'Your turn to sign'}</h1>
         <span className="language-tag">ASL</span>
@@ -72,7 +80,7 @@ export default function App() {
         <button type="button" aria-pressed={page === 'recognize'} onClick={() => { videoRef.current?.pause(); setPage('recognize'); }}>Recognize a sign</button>
       </nav>
 
-      {page === 'recognize' ? <Suspense fallback={<p role="status">Loading recognition…</p>}><WebcamPanel /></Suspense> : <div className="workspace">
+      {page === 'recognize' ? <Suspense fallback={<p role="status">Loading recognition…</p>}><WebcamPanel key={`${account.user.id}:${account.epoch}`} /></Suspense> : <div className="workspace">
         <section className="message-panel" aria-labelledby="message-label">
           <div className="message-panel__top">
             <label id="message-label" htmlFor="phrase-select">Message</label>

@@ -1,28 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { SIGNS, MIN_EXAMPLES, MAX_EXAMPLES, CAPTURE_MS, COUNTDOWN_MS, STORAGE_KEY } from './config.js';
+import { SIGNS, MIN_EXAMPLES, MAX_EXAMPLES, CAPTURE_MS, COUNTDOWN_MS } from './config.js';
 import { prepareClip } from './features.js';
 import { buildModel, checkExample, emptyBank, parseBank, recognize, serializeBank } from './recognizer.js';
 import { cameraError, createTracker } from './tracker.js';
 import { useSpeechOutput } from './useSpeechOutput.js';
+import { useAccount } from '../account/AccountProvider.jsx';
 import './WebcamPanel.scss';
-
-function loadSaved() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return { bank: saved ? parseBank(saved) : emptyBank(), warning: '' };
-  } catch {
-    return { bank: emptyBank(), warning: 'Saved examples could not be loaded. Set up a new calibration or import your backup.' };
-  }
-}
 
 const connections = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12], [9, 13, 14, 15, 16], [13, 17, 18, 19, 20], [0, 17]];
 
 export default function WebcamPanel() {
-  const speech = useSpeechOutput();
-  const [initial] = useState(loadSaved);
-  const [bank, setBank] = useState(initial.bank);
-  const [warning, setWarning] = useState(initial.warning);
-  const [mode, setMode] = useState(() => buildModel(initial.bank) ? 'recognize' : 'setup');
+  const { account, updateData } = useAccount();
+  const bank = useMemo(() => account.data.calibration ? parseBank(JSON.stringify(account.data.calibration)) : emptyBank(), [account.data.calibration]);
+  const speech = useSpeechOutput(account.data.speakMatches, (speakMatches) => updateData({ speakMatches }));
+  const [mode, setMode] = useState(() => buildModel(bank) ? 'recognize' : 'setup');
   const [selectedId, setSelectedId] = useState('hello');
   const [camera, setCamera] = useState('off');
   const [tracking, setTracking] = useState('Keep your face, shoulders and hand visible.');
@@ -65,9 +56,7 @@ export default function WebcamPanel() {
   }, []);
 
   function saveBank(next) {
-    setBank(next);
-    try { localStorage.setItem(STORAGE_KEY, serializeBank(next)); setWarning(''); }
-    catch { setWarning('These examples are available for this session only. Export them before closing the page.'); }
+    updateData({ calibration: JSON.parse(serializeBank(next)) });
   }
 
   function finishCapture(recording) {
@@ -82,11 +71,11 @@ export default function WebcamPanel() {
       const next = { ...currentBank, [recording.id]: [...currentBank[recording.id], clip.sequence] };
       saveBank(next);
       const word = SIGNS.find((s) => s.id === recording.id);
-      setResult({ kind: 'saved', message: `Example ${next[recording.id].length} saved for “${word.label}”.` });
+      setResult({ kind: 'saved', message: `Example ${next[recording.id].length} added for “${word.label}”. Check the account save status above.` });
       if (next[recording.id].length === MIN_EXAMPLES) {
         const remaining = SIGNS.find((s) => next[s.id].length < MIN_EXAMPLES);
         if (remaining) setSelectedId(remaining.id);
-        else { setMode('recognize'); setResult({ kind: 'saved', message: 'Calibration saved. Now try a new repetition of any of the three signs.' }); }
+        else { setMode('recognize'); setResult({ kind: 'saved', message: 'Calibration ready. Now try a new repetition of any of the three signs.' }); }
       }
     } else {
       // The selected setup word is deliberately NOT passed to recognition.
@@ -261,7 +250,7 @@ export default function WebcamPanel() {
             <p className="calibration-help">Watch the example, then record five separate repetitions. Use the same hand and a natural pace.</p>
             <div className="sign-choices">
               {SIGNS.map((sign) => <button key={sign.id} type="button" disabled={busy} aria-pressed={selectedId === sign.id} onClick={() => { setSelectedId(sign.id); clearResult(); }}>
-                <span>{sign.label}</span><span>{bank[sign.id].length >= MIN_EXAMPLES ? `${bank[sign.id].length} saved ✓` : `${bank[sign.id].length}/${MIN_EXAMPLES}`}</span>
+                <span>{sign.label}</span><span>{bank[sign.id].length >= MIN_EXAMPLES ? `${bank[sign.id].length} examples ✓` : `${bank[sign.id].length}/${MIN_EXAMPLES}`}</span>
               </button>)}
             </div>
             <div className="reference-example">
@@ -274,17 +263,16 @@ export default function WebcamPanel() {
             <h2>Try one of your three signs</h2>
             <p className="calibration-help">Use a new repetition. You do not need to select the word before signing.</p>
             <ul className="ready-signs">{SIGNS.map((s) => <li key={s.id}><span>{s.label}</span><span>{bank[s.id].length} examples</span></li>)}</ul>
-            <div className="practice-tip"><strong>New person at the camera?</strong><p>Export your calibration, then create their own examples. Recognition is adapted to the person who recorded them.</p></div>
+            <div className="practice-tip"><strong>New person at the camera?</strong><p>Sign out so they can use their own account and examples. Recognition is adapted to the person who recorded them.</p></div>
           </>}
           <details className="calibration-files">
             <summary>Manage saved examples</summary>
-            <p>Movement coordinates are saved in this browser. Camera video is neither saved nor uploaded.</p>
+            <p>Movement coordinates sync with your account. Check the save status above. Camera video is neither saved nor uploaded.</p>
             <div className="file-actions"><button className="secondary-button" type="button" disabled={busy || !total} onClick={exportExamples}>Export</button><button className="secondary-button" type="button" disabled={busy} onClick={() => importRef.current?.click()}>Import</button></div>
             <input ref={importRef} className="visually-hidden" tabIndex={-1} aria-label="Import calibration JSON" type="file" accept=".json,application/json" onChange={importExamples} />
-            {confirmClear ? <div className="clear-confirm"><p>Remove all {total} saved examples from this browser?</p><button className="text-button" type="button" disabled={busy} onClick={() => { saveBank(emptyBank()); setMode('setup'); setSelectedId('hello'); clearResult(); setConfirmClear(false); }}>Yes, clear examples</button><button className="text-button" type="button" onClick={() => setConfirmClear(false)}>Keep them</button></div>
+            {confirmClear ? <div className="clear-confirm"><p>Remove all {total} examples from your account? Export a backup first if you want to keep them.</p><button className="text-button" type="button" disabled={busy} onClick={() => { saveBank(emptyBank()); setMode('setup'); setSelectedId('hello'); clearResult(); setConfirmClear(false); }}>Yes, clear examples</button><button className="text-button" type="button" onClick={() => setConfirmClear(false)}>Keep them</button></div>
               : <button className="text-button" type="button" disabled={busy || !total} onClick={() => setConfirmClear(true)}>Clear calibration</button>}
           </details>
-          {warning && <p className="recognition-warning" role="status">{warning}</p>}
         </aside>
       </div>
       <p className="recognition-limit">Experimental recognition of three isolated ASL signs. A match does not certify that the sign was performed correctly.</p>

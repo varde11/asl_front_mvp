@@ -1,0 +1,48 @@
+.auth-page { min-height: 100dvh; display: grid; place-items: center; padding: 28px 18px; }
+.auth-card {
+  width: min(100%, 470px); padding: 34px; background: #fff; border: 1px solid #e4e6df; border-radius: 22px;
+  box-shadow: 0 16px 70px #26332f08;
+  h1 { margin: 24px 0 10px; font-size: clamp(26px, 5vw, 32px); letter-spacing: -.8px; }
+  p { line-height: 1.6; }
+  .auth-intro { color: #68736e; margin: 0 0 24px; font-size: 15px; }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  label { display: grid; gap: 8px; margin-top: 20px; font-size: 14px; font-weight: 600; }
+  input { width: 100%; padding: 12px 13px; border: 1px solid #cdd3c9; border-radius: 9px; font: inherit; color: #26332f; background: #fff; }
+  input:focus-visible { outline: 3px solid #edc0a3; outline-offset: 1px; border-color: #b94b0a; }
+  small { display: block; color: #68736e; font-size: 12px; line-height: 1.5; margin-top: 6px; }
+  .play-button { margin-top: 25px; width: 100%; }
+  .auth-footnote { margin: 22px 0 0; font-size: 12px; color: #68736e; }
+}
+.auth-tabs {
+  display: flex; padding: 4px; background: #f0f1eb; border-radius: 10px; gap: 4px;
+  button { flex: 1; padding: 10px 6px; border: 0; border-radius: 7px; color: #536057; background: transparent; cursor: pointer; font-weight: 600; font-size: 13px; }
+  button[aria-pressed='true'] { background: white; color: #26332f; box-shadow: 0 1px 5px #26332f15; }
+}
+.account-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 22px; margin-bottom: 26px; border-bottom: 1px solid #e1e4dc; }
+.account-identity {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+  > div { min-width: 0; }
+  strong { display: block; overflow-wrap: anywhere; font-size: 14px; }
+  div > span { display: block; color: #68736e; font-size: 12px; margin-top: 3px; }
+}
+.account-avatar { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: #f4e3d2; color: #8c410e; font-weight: 700; }
+.account-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+.save-status { color: #537159; font-size: 12px; &--saving { color: #68736e; } &--error, &--conflict { color: #9c2f19; } }
+.account-notice {
+  padding: 18px 20px; border: 1px solid #e6d3ac; background: #fff9ee; border-radius: 12px; margin-bottom: 22px; font-size: 14px;
+  strong { font-size: 14px; } p { margin: 7px 0 12px; line-height: 1.6; }
+  &__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  &--migration { background: #f1f5ee; border-color: #d3ddc9; }
+}
+.account-error { color: #9c2f19; font-size: 13px; line-height: 1.6; }
+// Account controls also appear before the lazy-loaded webcam stylesheet.
+.account-bar, .account-notice {
+  .secondary-button, .text-button { padding: 9px 13px; font-size: 13px; cursor: pointer; border-radius: 8px; }
+  .secondary-button { background: white; color: #26332f; border: 1px solid #d5dacd; }
+  .text-button { border: 0; background: transparent; color: #8c410e; }
+}
+@media (max-width: 480px) {
+  .auth-card { padding: 25px 22px; }
+  .account-actions { justify-content: space-between; width: 100%; gap: 8px; }
+  .account-notice__actions button { max-width: 100%; }
+}
