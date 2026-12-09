@@ -2,6 +2,13 @@ import { useState } from 'react';
 import { useAccount } from './AccountProvider.jsx';
 import './Account.scss';
 
+function Brand({ compact = false }) {
+  return <div className={`brand${compact ? ' brand--compact' : ''}`}>
+    <img src={`${import.meta.env.BASE_URL}signami-logo.png`} alt="" width={compact ? 34 : 46} height={compact ? 34 : 46} />
+    <span>Signami</span>
+  </div>;
+}
+
 function AuthForm() {
   const { authenticate, notice } = useAccount();
   const [mode, setMode] = useState('register');
@@ -22,6 +29,7 @@ function AuthForm() {
 
   return <main className="auth-page">
     <div className="auth-card">
+      <Brand />
       <span className="language-tag">ASL · Classroom prototype</span>
       <h1>{mode === 'register' ? 'Make it your own' : 'Welcome back'}</h1>
       <p className="auth-intro">Save your signing examples and pick up where you left off.</p>
@@ -50,6 +58,7 @@ export function AccountGate({ children }) {
   if (phase === 'anonymous') return <AuthForm />;
   if (phase === 'ready') return children;
   return <main className="auth-page"><div className="auth-card" role="status">
+    <Brand />
     <h1>{phase === 'offline' ? 'Account service unavailable' : phase === 'signing-out' ? 'Signing out…' : 'Opening your account…'}</h1>
     {phase === 'offline' && <><p>{notice}</p><button className="play-button" type="button" onClick={loadSession}>Retry connection</button></>}
   </div></main>;
@@ -59,7 +68,10 @@ export function AccountBar() {
   const { account: c, signOut, retry, resolveConflict, importLegacy, skipLegacy } = useAccount();
   return <>
     <div className="account-bar">
-      <div className="account-identity"><span className="account-avatar" aria-hidden="true">{c.user.name.slice(0, 1).toUpperCase()}</span><div><strong>{c.user.name}</strong><span>@{c.user.username}</span></div></div>
+      <div className="account-profile">
+        <Brand compact />
+        <div className="account-identity"><span className="account-avatar" aria-hidden="true">{c.user.name.slice(0, 1).toUpperCase()}</span><div><strong>{c.user.name}</strong><span>@{c.user.username}</span></div></div>
+      </div>
       <div className="account-actions"><span className={`save-status save-status--${c.sync}`} role="status">{c.sync === 'saving' ? 'Saving…' : c.sync === 'saved' ? 'Saved to your account' : c.sync === 'conflict' ? 'Choose a saved version' : 'Changes not saved'}</span><button type="button" className="secondary-button" onClick={signOut}>Sign out</button></div>
     </div>
     {c.sync === 'conflict' ? <div className="account-notice" role="alert"><strong>Your account has another saved version.</strong><p>Keep this device’s changes, or load the version already on the server. Loading the server version replaces the examples currently on this screen.</p><div className="account-notice__actions"><button className="secondary-button" type="button" onClick={() => resolveConflict(false)}>Load server version</button><button className="secondary-button" type="button" onClick={() => resolveConflict(true)}>Save this version</button></div></div>
